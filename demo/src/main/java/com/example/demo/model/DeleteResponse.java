@@ -3,8 +3,6 @@ package com.example.demo.model;
 public class DeleteResponse {
     private String status;
     private String mensagem;
-
-    // Construtores
     public DeleteResponse() {}
 
     public DeleteResponse(String status, String mensagem) {
@@ -12,7 +10,6 @@ public class DeleteResponse {
         this.mensagem = mensagem;
     }
 
-    // Getters e Setters
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 

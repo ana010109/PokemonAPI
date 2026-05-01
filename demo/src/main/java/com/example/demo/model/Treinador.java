@@ -13,7 +13,7 @@ public class Treinador {
     private String nome;
     private Integer xp;
 
-    public Treinador getId() {
+    public Integer getId() {
         return id;
     }
 

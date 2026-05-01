@@ -28,7 +28,6 @@ public class TreinadorController {
         this.repository = repository;
     }
 
-    // === CRUD BÁSICO ===
      @PostMapping
     public ResponseEntity<Treinador> createTreinador(@RequestBody Treinador treinador) {
         Treinador savedTreinador = treinadorService.salvarTreinador(treinador);

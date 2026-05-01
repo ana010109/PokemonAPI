@@ -45,3 +45,9 @@ Ver Itens
 GET /api/treinadores/{treinadorId}/itens - Lista simples
 GET /api/treinadores/{treinadorId}/inventario - Com quantidades
 
+------------------------------------------------------------------------------------------------------------
+
+PARA AUTENTICAR:
+
+Fazer um POST em "/api/auth/login" com usuário e senha (que estão no application.properties)
+Esse POST retorna um token, que deve ser usado como um Header de Authorization no padrão "Bearer <TOKEN>" ao fazer outras requisições.

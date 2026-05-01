@@ -29,18 +29,17 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@RequestBody AuthRequest authRequest) {
-        // Tenta autenticar (usa os usuários definidos em memória)
-        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                authRequest.getUsername(), authRequest.getPassword()
-        ));
-
-        // Carrega os detalhes do usuário (usa o UserDetailsService In-Memory)
-        final UserDetails userDetails = userDetailsService.loadUserByUsername(authRequest.getUsername());
-
-        // Gera o token JWT
-        final String token = jwtTokenUtil.generateToken(userDetails);
-
-        // Retorna o token para o cliente
-        return ResponseEntity.ok(new AuthResponse(token, userDetails.getUsername()));
+        
+        try {
+            authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
+                    authRequest.getUsername(), authRequest.getPassword()
+            ));
+            final UserDetails userDetails = userDetailsService.loadUserByUsername(authRequest.getUsername());
+            final String token = jwtTokenUtil.generateToken(userDetails);
+            return ResponseEntity.ok(new AuthResponse(token, userDetails.getUsername()));
+            
+        } catch (Exception e) {
+            return ResponseEntity.status(401).body(new AuthResponse(null, "Falha na autenticação: Credenciais inválidas.")); 
+        }
     }
 }

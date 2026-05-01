@@ -1,7 +1,9 @@
 package com.example.demo.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -11,84 +13,82 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories; 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import com.example.demo.util.JwtTokenUtil;
+
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity // Habilita o uso de @PreAuthorize nos Controllers
+@EnableMethodSecurity 
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    @Value("${security.user.ash.username}")
+    private String ashUsername;
+    
+    @Value("${security.user.ash.password}")
+    private String ashEncodedPassword; 
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
-        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
-    }
+    @Value("${security.user.cynthia.username}")
+    private String cynthiaUsername;
 
-    /**
-     * Define o codificador de senha (BCrypt) a ser usado. ESSENCIAL.
-     */
+    @Value("${security.user.cynthia.password}")
+    private String cynthiaEncodedPassword; 
+
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
     }
 
-    /**
-     * Configuração de Usuários em Memória. Substitui o CustomUserDetailsService.
-     * Os usuários e senhas são definidos aqui.
-     * As senhas são codificadas usando o PasswordEncoder.
-     */
     @Bean
     public UserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
         
         UserDetails user = User.builder()
-            .username("ash")
-            // Codifica a senha 'senha123'
-            .password(passwordEncoder.encode("senha123")) 
+            .username(ashUsername)
+            .password(ashEncodedPassword) 
             .roles("USER")
             .build();
 
-        UserDetails admin = User.builder()
-            .username("cynthia")
-            // Codifica a senha 'admin123'
-            .password(passwordEncoder.encode("admin123"))
-            .roles("ADMIN", "USER")
+        UserDetails userAdmin = User.builder()
+            .username(cynthiaUsername)
+            .password(cynthiaEncodedPassword) 
+            .roles("ADMIN", "USER") 
             .build();
 
-        // Gerencia os usuários em memória
-        return new InMemoryUserDetailsManager(user, admin);
+        return new InMemoryUserDetailsManager(user, userAdmin);
+    }
+    @Bean
+public JwtAuthenticationFilter jwtAuthenticationFilter(UserDetailsService userDetailsService, JwtTokenUtil jwtTokenUtil) {
+    return new JwtAuthenticationFilter(userDetailsService, jwtTokenUtil);
+}
+    
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
+        return authenticationConfiguration.getAuthenticationManager();
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+        HttpSecurity http,
+        JwtAuthenticationFilter jwtAuthenticationFilter
+    ) throws Exception {
+        
         http
-            // 1. Desabilita CSRF (Comum em APIs REST)
             .csrf(csrf -> csrf.disable())
-            
-            // 2. Define regras de autorização
             .authorizeHttpRequests(auth -> auth
-                // Permite acesso público ao endpoint de login
-                .requestMatchers("/api/auth/**", "/api/treinadores").permitAll()
-                // Requer autenticação para todos os outros endpoints
+                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .requestMatchers("/api/treinadores").permitAll() 
                 .anyRequest().authenticated()
             )
-            
-            // 3. Define política de sessão como stateless (sem estado) para JWT
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             );
 
-        // 4. Adiciona o filtro JWT para validar o token em cada requisição
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
-    }
-
-    @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
-        return authenticationConfiguration.getAuthenticationManager();
     }
 }

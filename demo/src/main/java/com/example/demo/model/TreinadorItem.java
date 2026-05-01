@@ -21,7 +21,6 @@ public class TreinadorItem {
     @Column(nullable = false)
     private Integer quantidade = 1;
 
-    // Construtores
     public TreinadorItem() {}
     
     public TreinadorItem(Treinador treinador, Item item, Integer quantidade) {
@@ -29,9 +28,8 @@ public class TreinadorItem {
         this.item = item;
         this.quantidade = quantidade;
     }
-    
-    // Getters e Setters
-    public Integer getId() { return id; }
+
+     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
     
     public Treinador getTreinador() { return treinador; }
